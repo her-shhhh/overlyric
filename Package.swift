@@ -17,6 +17,8 @@ let package = Package(
                 .linkedFramework("ServiceManagement"),
                 .linkedFramework("ScriptingBridge"),
                 .linkedFramework("ScreenCaptureKit"),
+                .linkedFramework("AVFoundation"),
+                .linkedFramework("ShazamKit"),
             ]
         ),
         .testTarget(name: "OverlyricCoreTests", dependencies: ["OverlyricCore"], path: "Tests/OverlyricCoreTests"),

@@ -76,6 +76,13 @@ USE IT
   best; a music video with a long intro runs early (Lyrics Timing in
   the menu slides it into place). Videos that aren't songs simply
   show nothing.
+- A song playing somewhere else? A speaker, the TV, a cafe, your
+  flatmate's questionable playlist: switch on "Listen for Songs
+  Nearby" in the menu. Overlyric listens through the Mac's own
+  microphone, works out the song and puts the lyrics up, in time.
+  It wants a few seconds of the song first, and takes the lyrics
+  down a few seconds after the music stops. Off until you switch it
+  on; while a player on this Mac is playing, it doesn't listen.
 - Lyrics Style: 10 looks - Dynamic, Jump, Typewriter, Karaoke, Cube
   and more. Try them all. Pick a favourite. Change your mind every
   song.
@@ -118,14 +125,24 @@ ABOUT THE SCARY WARNINGS (why they appear, and why it's fine)
   dot in the menu bar is just macOS telling on it. On macOS 15 and
   later it may re-ask about once a month ("bypass the system private
   window picker"): same tiny patch. Allow it, or switch Auto off.
+- "Microphone" (only if you turn on Listen for Songs Nearby): it
+  listens for music, a few seconds at a time, and turns what it
+  hears into a fingerprint (a string of numbers, like Shazam does)
+  right on your Mac. Only that fingerprint is sent off to be named.
+  The sound itself never leaves your Mac and nothing is recorded:
+  your singing, your meetings and your opinions about your boss stay
+  in the room. The orange dot in the menu bar is macOS telling on
+  it. Switch it off and the microphone is closed.
 - It talks to exactly two places: lrclib.net (a free, community-made
   lyrics site), which it tells only the song's title, artist, album
   and length; and Spotify's image server for the album cover if you
-  pick Match album artwork. No tracking, no ads, no "we value your
-  privacy" pop-ups.
-- The microphone in your menu bar is just a logo. Overlyric never
-  uses your real microphone (it would need your permission, and it
-  never asks). Your colleagues, sadly, can still hear everything.
+  pick Match album artwork. Three with Listen for Songs Nearby on:
+  Shazam's song lookup gets the fingerprint. No tracking, no ads, no
+  "we value your privacy" pop-ups.
+- The microphone in your menu bar is just a logo. Overlyric uses
+  your real microphone only while Listen for Songs Nearby is on (it
+  needs your permission, and asks the first time). Your colleagues,
+  sadly, can still hear everything.
 - To remove it: quit it from the microphone menu, then drag Overlyric
   from Applications to the Bin. No hard feelings.
 

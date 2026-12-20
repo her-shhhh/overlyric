@@ -1,19 +1,22 @@
 import AppKit
 import OverlyricCore
 
-/// What's playing, from whichever player is: the Spotify desktop app, a YouTube tab read directly, or
-/// whatever macOS shows as Now Playing (any browser, YouTube Music, Apple Music…). When several play at
-/// once the one that started most recently wins; when none plays, the last one heard from keeps the
-/// (paused) lyrics up. Spotify is always watched; the other two only while their switches are on.
+/// What's playing, from whichever player is: the Spotify desktop app, a YouTube tab read directly,
+/// whatever macOS shows as Now Playing (any browser, YouTube Music, Apple Music…), or a song heard through
+/// the microphone. When several play at once the one that started most recently wins; when none plays, the
+/// last one heard from keeps the (paused) lyrics up. Spotify is always watched; the others only while
+/// their switches are on.
 /// Spotify also shows up in Now Playing, and so does a browser whose tab is being read directly: those
-/// Now Playing entries are skipped, so one song never arrives twice.
+/// Now Playing entries are skipped, so one song never arrives twice. And the microphone would hear this
+/// Mac's own speakers, so it is off while a player on this Mac is playing (the player is more exact).
 @MainActor
 final class NowPlaying {
-    enum Source: Equatable { case spotify, youtube, system }
+    enum Source: Equatable { case spotify, youtube, system, nearby }
 
     let spotify = SpotifyMonitor()
     let youtube = YouTubeMonitor()
     let system = NowPlayingMonitor()
+    let nearby = NearbyMonitor()
     private(set) var source: Source?
     var onChange: (() -> Void)?
 
@@ -24,6 +27,7 @@ final class NowPlaying {
         spotify.onChange = { [weak self] in self?.changed(.spotify) }
         youtube.onChange = { [weak self] in self?.changed(.youtube) }
         system.onChange = { [weak self] in self?.changed(.system) }
+        nearby.onChange = { [weak self] in self?.changed(.nearby) }
     }
 
     var snapshot: PlaybackSnapshot {
@@ -31,6 +35,7 @@ final class NowPlaying {
         case .spotify: return spotify.snapshot
         case .youtube: return youtube.snapshot
         case .system: return systemSnapshot
+        case .nearby: return nearby.snapshot
         case nil: return .empty
         }
     }
@@ -46,8 +51,10 @@ final class NowPlaying {
 
     /// Starts Spotify. The others start only through their switches.
     func start() { spotify.start() }
-    func stop() { spotify.stop(); youtube.stop(); system.stop() }
-    func setActive(_ value: Bool) { spotify.setActive(value); youtube.setActive(value); system.setActive(value) }
+    func stop() { spotify.stop(); youtube.stop(); system.stop(); nearby.stop() }
+    func setActive(_ value: Bool) {
+        spotify.setActive(value); youtube.setActive(value); system.setActive(value); nearby.setActive(value)
+    }
 
     /// The user's YouTube switch: on reads the browsers from now on, off takes those lyrics down and reads nothing.
     func setYouTubeEnabled(_ on: Bool) { youtube.setEnabled(on) }
@@ -58,15 +65,31 @@ final class NowPlaying {
         pick()
     }
 
-    /// Encore: the current song again from the top, wherever it plays.
+    /// The user's Listen for Songs Nearby switch: on listens through the microphone, off takes those
+    /// lyrics down and closes the microphone.
+    func setNearbyEnabled(_ on: Bool) {
+        nearby.setHeld(playerIsPlaying)
+        nearby.setEnabled(on)
+        pick()
+    }
+
+    /// A player on this Mac is playing a track right now.
+    private var playerIsPlaying: Bool {
+        [spotify.snapshot, youtube.snapshot, systemSnapshot].contains { $0.isPlaying && $0.track != nil }
+    }
+
+    /// Encore: the current song again from the top, wherever it plays. (A song heard through the
+    /// microphone plays somewhere this Mac can't reach.)
     func restart(trackID: String) {
+        if trackID.hasPrefix("heard:") { return }
         if trackID.hasPrefix("youtube:") { youtube.restart(trackID: trackID) }
         else if trackID.hasPrefix("web:") || trackID.hasPrefix("nowplaying:") { system.restart(trackID: trackID) }
         else { spotify.restart(trackID: trackID) }
     }
 
     func fetchArtworkURL(for track: SpotifyTrack, completion: @escaping (URL?) -> Void) {
-        if track.isFromYouTube { youtube.fetchArtworkURL(for: track, completion: completion) }
+        if track.id.hasPrefix("heard:") { nearby.fetchArtworkURL(for: track, completion: completion) }
+        else if track.isFromYouTube { youtube.fetchArtworkURL(for: track, completion: completion) }
         else if track.id.hasPrefix("web:") || track.id.hasPrefix("nowplaying:") { system.fetchArtworkURL(for: track, completion: completion) }
         else { spotify.fetchArtworkURL(for: track, completion: completion) }
     }
@@ -76,6 +99,7 @@ final class NowPlaying {
         switch source {
         case .youtube: youtube.openTab()
         case .system: system.open()
+        case .nearby: break                                 // it plays somewhere else: nothing to open
         case .spotify, nil: LyricsController.openSpotify()
         }
     }
@@ -85,7 +109,7 @@ final class NowPlaying {
         switch source {
         case .system: return system.playerName
         case .youtube: return youtube.browserName
-        case .spotify, nil: return nil
+        case .spotify, .nearby, nil: return nil
         }
     }
 
@@ -103,7 +127,11 @@ final class NowPlaying {
         case .spotify: snap = spotify.snapshot
         case .youtube: snap = youtube.snapshot
         case .system: snap = systemSnapshot
+        case .nearby: snap = nearby.snapshot
         }
+        // Before picking: with a player playing, the microphone closes and its song (this Mac's own
+        // sound, most likely) goes.
+        if s != .nearby { nearby.setHeld(playerIsPlaying) }
         let playing = snap.isPlaying && snap.track != nil
         if playing, wasPlaying[s] != true { playingSince[s] = Date() }
         wasPlaying[s] = playing
@@ -112,7 +140,7 @@ final class NowPlaying {
     }
 
     private func pick() {
-        let candidates: [(Source, PlaybackSnapshot)] = [(.spotify, spotify.snapshot), (.youtube, youtube.snapshot), (.system, systemSnapshot)]
+        let candidates: [(Source, PlaybackSnapshot)] = [(.spotify, spotify.snapshot), (.youtube, youtube.snapshot), (.system, systemSnapshot), (.nearby, nearby.snapshot)]
         let playing = candidates.filter { $0.1.isPlaying && $0.1.track != nil }
         if let winner = playing.max(by: { (playingSince[$0.0] ?? .distantPast) < (playingSince[$1.0] ?? .distantPast) }) {
             source = winner.0

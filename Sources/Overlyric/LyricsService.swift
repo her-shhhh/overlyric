@@ -79,7 +79,7 @@ final class LyricsService {
         var seen = Set<String>()
         for (i, guess) in t.guesses.prefix(t.isFromBrowser ? Self.maxGuesses : 1).enumerated() {
             if let hit = try await resolve(guess, album: i == 0 ? album : nil, duration: duration,
-                                           thorough: i == 0, fromYouTube: t.isFromBrowser, seen: &seen) {
+                                           thorough: i == 0, fromYouTube: t.isFromBrowser, heard: t.isHeard, seen: &seen) {
                 return hit
             }
         }
@@ -87,12 +87,14 @@ final class LyricsService {
     }
 
     /// One guess through the chain. For a video, a search hit must also carry the guessed title: on a
-    /// video's duration alone the matcher would hand back any song of that length.
+    /// video's duration alone the matcher would hand back any song of that length. A song heard through
+    /// the microphone has no length at all, so a search hit must carry its title and its artist.
     private func resolve(_ g: TrackGuess, album: String?, duration: TimeInterval?, thorough: Bool, fromYouTube: Bool,
-                         seen: inout Set<String>) async throws -> (SyncedLyrics, String)? {
+                         heard: Bool, seen: inout Set<String>) async throws -> (SyncedLyrics, String)? {
         let romanized = Settings.shared.preferRomanized
-        // YouTube artists come as "A x B", "A ft. B"; Spotify's are comma-joined.
-        let primary = fromYouTube ? YouTubeTitleParser.primaryArtist(g.artist) : TrackNameCleaner.primaryArtist(g.artist)
+        // YouTube artists come as "A x B", "A ft. B", and so do a recognised song's ("A & B", "A Feat. B");
+        // Spotify's are comma-joined.
+        let primary = fromYouTube || heard ? YouTubeTitleParser.primaryArtist(g.artist) : TrackNameCleaner.primaryArtist(g.artist)
         let titles = TrackNameCleaner.titleVariants(g.name)
         let cleaned = titles.last ?? g.name
 
@@ -134,7 +136,8 @@ final class LyricsService {
             candidates = try await search(track: s.track, artist: s.artist, q: s.q)
         }
         if let best = LyricsMatcher.best(from: candidates, duration: duration, title: cleaned,
-                                         preferLatin: romanized, requireTitle: fromYouTube),
+                                         preferLatin: romanized, requireTitle: fromYouTube || heard,
+                                         artist: heard && !primary.isEmpty ? primary : nil),
            let raw = best.syncedLyrics, let parsed = LRCParser.parse(raw) {
             return (parsed, raw)
         }

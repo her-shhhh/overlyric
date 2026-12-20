@@ -1,8 +1,8 @@
 # Overlyric — architecture
 
 A macOS menu-bar app (Swift 6.2, SwiftPM, AppKit + Core Animation; builds with the Command Line Tools
-alone) that floats the synced lyrics of the song playing in the Spotify desktop app, or in a YouTube tab of a
-Chromium browser, above everything.
+alone) that floats the synced lyrics of the song playing in the Spotify desktop app, in a YouTube tab, in any
+app macOS shows as Now Playing, or anywhere the Mac's microphone can hear it, above everything.
 
 ## Data flow
 
@@ -43,8 +43,31 @@ diffs merged); the helper is copied byte for byte to Application Support first, 
 copy of the app can still load it. No permission prompt, no polling: the stream speaks on change; position =
 elapsed at the player's timestamp, extrapolated by its rate. A browser's title is a video's, so it goes
 through `YouTubeTitleParser` (id `web:…`); a music app's title and artist are taken as they are (`nowplaying:…`).
-`NowPlaying` merges the three sources (most recently started player wins; a paused one keeps its lyrics) and
+`NowPlaying` merges the sources (most recently started player wins; a paused one keeps its lyrics) and
 skips Now Playing entries that another source already covers: Spotify, and a browser whose tab is read directly.
+
+**Songs nearby** — `NearbyMonitor` (Menu › Listen for Songs Nearby, off by default): a song playing anywhere
+the Mac can hear it. `MicrophoneEar` (an `AVCaptureSession` on the Mac's own microphone, never a Bluetooth
+headset's or an iPhone's; a wired one only on a Mac without its own) resamples to 16 kHz mono into `SoundRing`,
+the last 12 s, each buffer placed in time by its capture timestamp. `SongRecogniser` fingerprints a window of
+it with ShazamKit's `SHSignatureGenerator` (on the Mac; needs no entitlement) and posts the fingerprint to
+Shazam's lookup (`SongLookup` in Core builds the request and reads the answer: the song, and the offset into
+it of the clip's first sample). Position = offset + time since that sample; id `heard:<song key>`; no length is
+known, so lrclib is asked without one and a search hit must carry the title and the artist.
+`ListeningPlan` (Core, unit-tested) paces it. Searching: tries at 0, 1, 2, 4, 8, 12 s apart, then every 15 s
+(30 s after ten minutes of nothing); sound rising to 2.5× the last unrecognised level puts it back to quick, at
+most every 20 s. Following: a 7 s window every 10 s (same song → resync only if the clock is off by more than
+0.35 s, against the same recording's offset so two versions' timings don't alternate; another song → switch).
+The song is over after five misses in a row (second looks 2–4 s apart over different stretches; in a real
+room a playing song is often missed two or three times running), or two once the level has fallen below a quarter of the
+song's (a check is made as soon as it has been that quiet for ~5 s). A failed lookup backs off (3 s … 90 s)
+and keeps the song. Sound under −68 dBFS (muted, lid closed) is never looked up.
+`NowPlaying` holds it (`setHeld`) while a player on this Mac is playing: the microphone closes, since it
+would hear the Mac's own speakers and the player's position is exact. It is also closed while Show Lyrics is
+off. Sleep, a device change or a stalled session reopen the microphone (a wake notification and a 6 s
+no-sound watchdog). Why not `SHSession`: its catalogue match needs the ShazamKit app service on a provisioned
+App ID (error 202 "Missing entitlements", HTTP 401, for an ad-hoc signed app); with a Developer ID build it
+could replace the lookup.
 
 **YouTube tab (exact)** — off until `Settings.youtubeInBrowser` is on: no browser is read and no Automation prompt
 appears before that. Then `YouTubeMonitor` polls (no push from a browser: 1 s while playing, 2 s while our tab is paused,
@@ -138,6 +161,13 @@ It also switches every style to every other style, and every font to every other
 pixel-identical to a fresh render. Strips land in `/tmp/overlyric-style-frames` (one PNG per style × scenario). Rule learned the hard way:
 attach the layer tree to the CARenderer *before* triggering a transition — committing animations on a
 detached tree completes them instantly.
+
+`tools/nearby-check/run.sh <sound file> [seconds into the song where it starts] [title]` compiles the whole app
+(minus its entry point) with a small host that plays a sound file into the real `NearbyMonitor` in real time in
+place of the microphone (`FileEar`; quiet, with room noise mixed in; no microphone, no permission, nothing out
+loud) and checks: a quiet room names no song; the song is heard within 15 s and placed within 0.3 s; lrclib
+has its lyrics; a check 10 s later keeps it; it comes down when the file runs out; it is heard again; a held
+or switched-off listener has the microphone closed. It makes real lookups, so it needs the network.
 
 ## macOS gotchas (all hit and verified on macOS 26)
 

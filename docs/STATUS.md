@@ -1,4 +1,30 @@
-# Overlyric — status (as of 2026-10-25, version 1.5.0)
+# Overlyric — status (as of 2026-12-20, version 1.6.0 on main, 1.5.0 the latest release)
+
+## 1.6.0 (2026-12-20) — on main, not yet released as a download
+- **Listen for Songs Nearby** (Menu, off by default): lyrics for a song playing anywhere the Mac can hear it
+  (a speaker, a TV, a phone, a café). The microphone's last seconds are fingerprinted on the Mac with ShazamKit
+  and looked up at Shazam; the answer gives the song and the position, so the lyrics start in time, and a
+  check every ~10 s keeps them in time, follows the next song and takes them down when the music stops. The
+  microphone is closed while a player on this Mac plays, and while Show Lyrics is off. Design and numbers:
+  `docs/ARCHITECTURE.md` § Songs nearby.
+- Apple's own lookup (`SHSession`) was tried first and refuses an ad-hoc signed app (error 202 "Missing
+  entitlements"); the lookup used is Shazam's undocumented one, the same the open-source SongRec uses.
+- Verified offline with `tools/nearby-check` (the real `NearbyMonitor`, a 30 s clip of Coldplay's "Yellow" fed
+  in place of the microphone at 8 % volume over room noise): heard 2 s after it started, placed within
+  0.13 s, 49 synced lines from lrclib, kept through a check, down 7.6 s after it stopped, heard again in 2 s,
+  microphone closed when held, hidden or switched off. 94 unit tests.
+  The same check with room noise louder than the song: heard in 6 s, placed within 0.13 s, down 10 s after.
+- The real microphone, checked with `tools/nearby-check/run.sh --microphone` on the dev Mac (macOS 26.5, MacBook
+  Pro Microphone): it opens, sound arrives without gaps as 16 kHz mono, the newest sample is 5–9 ms old by its
+  capture timestamp, it fingerprints, it closes with nothing kept, and it opens again.
+- Watched live on the dev Mac with a song playing in the room: allowed the microphone once, named the song 6 s
+  after launch, 30 synced lines up 0.4 s later, and followed it for over a minute with every position reading
+  agreeing with the clock (no resync). The first live run dropped the lyrics twice in 30 s: a real room misses
+  a playing song a few checks in a row, so a followed song now ends after five misses (two once the room is
+  quiet), not two. Playing Spotify on the Mac closed the microphone, pausing it opened it again. Listening
+  adds no sleep-preventing power assertion.
+- **Not yet verified:** sync judged by ear over a whole song, the change from one song to the next in a room, a
+  Mac with no microphone of its own, another Mac (a friend's download).
 
 ## 1.5.0 (2026-10-25)
 - **Lyrics for YouTube in any browser, YouTube Music, Apple Music — nothing to set up.** Menu › **Other
@@ -205,6 +231,10 @@ needed:
   runtime, macOS 14/15.
 
 ## Open decisions
+0. **Listen for Songs Nearby uses Shazam's undocumented lookup.** It works without an account but is not a
+   published service: it can change or refuse without notice, and its terms don't cover this use. The
+   alternative is Apple's ShazamKit lookup, which needs the paid developer account of decision 1 (it would
+   also end the Gatekeeper warning). Decide before releasing 1.6.0 to friends.
 1. **Gatekeeper warning** ("Apple could not verify … free of malware") appears for every non-notarized
    download. Options: (a) Developer ID + notarization — needs an Apple Developer account ($99/yr, or a
    Developer ID cert from an existing team); `release.sh` already supports `OVERLYRIC_SIGN_ID` +

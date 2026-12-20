@@ -1,4 +1,5 @@
 import AppKit
+import AVFoundation
 import ServiceManagement
 
 /// The menu-bar item (top-right): on/off, what's playing, style, font, colour, size, lock, position, login, quit.
@@ -41,6 +42,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
     private let romanizedItem = NSMenuItem(title: "Prefer Romanized Lyrics", action: #selector(toggleRomanized), keyEquivalent: "")
     private let otherPlayersItem = NSMenuItem(title: "Other Players", action: #selector(toggleOtherPlayers), keyEquivalent: "")
     private let youtubeItem = NSMenuItem(title: "YouTube in Browser (exact)", action: #selector(toggleYouTube), keyEquivalent: "")
+    private let nearbyItem = NSMenuItem(title: "Listen for Songs Nearby", action: #selector(toggleNearby), keyEquivalent: "")
 
     init(controller: LyricsController) {
         self.controller = controller
@@ -161,6 +163,9 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         youtubeItem.target = self
         Self.setTitle(youtubeItem, "YouTube in Browser (exact)", subtitle: "Reads the tab itself; needs the browser's permission")
         menu.addItem(youtubeItem)
+        nearbyItem.target = self
+        Self.setTitle(nearbyItem, "Listen for Songs Nearby", subtitle: "A speaker, a TV, a café: hears the song through the mic")
+        menu.addItem(nearbyItem)
         lockItem.target = self
         menu.addItem(lockItem)
         let resetPos = NSMenuItem(title: "Reset Position", action: #selector(resetPosition), keyEquivalent: "")
@@ -329,16 +334,22 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         romanizedItem.state = settings.preferRomanized ? .on : .off
         youtubeItem.state = settings.youtubeInBrowser ? .on : .off
         otherPlayersItem.state = settings.otherPlayers ? .on : .off
+        nearbyItem.state = settings.listenNearby ? .on : .off
         launchItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
 
+        controller.monitor.nearby.retry()
         let status = controller.statusText
         statusTitleItem.title = Self.clipped(status.title, to: 60)
         statusDetailItem.title = status.detail
         statusDetailItem.isHidden = status.detail.isEmpty
         // The detail is "allow Automation…" exactly when a player can't be read and nothing has been heard yet.
         let automationBlocked = controller.monitor.automationBlocked
-        statusDetailItem.action = automationBlocked ? #selector(openAutomationSettings) : nil
-        statusDetailItem.isEnabled = automationBlocked
+        // Or "allow the microphone…" when listening for songs nearby was switched on and macOS said no.
+        let microphoneBlocked = !automationBlocked && controller.monitor.snapshot.track == nil
+            && controller.monitor.nearby.status == .needsMicrophone
+        statusDetailItem.action = automationBlocked ? #selector(openAutomationSettings)
+            : microphoneBlocked ? #selector(openMicrophoneSettings) : nil
+        statusDetailItem.isEnabled = automationBlocked || microphoneBlocked
 
         let nudge = controller.timingNudge
         let canNudge = controller.hasSongForTiming
@@ -442,6 +453,18 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
     @objc private func toggleRomanized() { settings.preferRomanized.toggle() }
     @objc private func toggleYouTube() { settings.youtubeInBrowser.toggle() }
     @objc private func toggleOtherPlayers() { settings.otherPlayers.toggle() }
+
+    /// Turning it on asks macOS for the microphone the first time. After a "no" macOS doesn't ask again,
+    /// so the switch opens the Microphone list in System Settings instead.
+    @objc private func toggleNearby() {
+        settings.listenNearby.toggle()
+        if settings.listenNearby, controller.monitor.nearby.status == .needsMicrophone,
+           AVCaptureDevice.authorizationStatus(for: .audio) != .notDetermined {
+            NearbyMonitor.openMicrophoneSettings()
+        }
+    }
+
+    @objc private func openMicrophoneSettings() { NearbyMonitor.openMicrophoneSettings() }
     @objc private func toggleLock() { settings.clickThrough.toggle() }
 
     @objc private func pickStyle(_ sender: NSMenuItem) {

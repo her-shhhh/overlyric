@@ -43,6 +43,16 @@ public enum LyricsMatcher {
         return latin + other == 0 || Double(latin) / Double(latin + other) >= 0.9
     }
 
+    /// True when one artist credit names the other: "Coldplay" and "Coldplay", "Dua Lipa" and
+    /// "Elton John & Dua Lipa". For a song whose length isn't known (one heard through the microphone),
+    /// where a title alone would hand back any artist's song of that name.
+    public static func sameArtist(_ a: String, _ b: String) -> Bool {
+        let x = " " + normalize(a) + " ", y = " " + normalize(b) + " "
+        guard x.count > 2, y.count > 2 else { return false }
+        return x.contains(y) || y.contains(x)
+    }
+
+    /// With `artist`, only records credited to that artist count (see `sameArtist`).
     /// Picks the synced record closest in duration to ours, in three tiers:
     /// ≤2 s (lrclib's own tolerance) → ≤5 s (CD vs streaming masters) → ≤15 s but only with an exact
     /// normalised title match. Anything further off is a different edit and would drift out of sync.
@@ -51,10 +61,11 @@ public enum LyricsMatcher {
     /// needs the exact normalised title (for a lookup whose duration can't be trusted to identify the song,
     /// such as a YouTube video).
     public static func best(from candidates: [LRCLIBRecord], duration: TimeInterval?, title: String? = nil,
-                            preferLatin: Bool = false, requireTitle: Bool = false) -> LRCLIBRecord? {
+                            preferLatin: Bool = false, requireTitle: Bool = false, artist: String? = nil) -> LRCLIBRecord? {
         let wanted = title.map(normalize)
         let synced = candidates.filter(\.hasSyncedLyrics)
             .filter { !requireTitle || (wanted != nil && normalize($0.trackName ?? "") == wanted!) }
+            .filter { artist == nil || sameArtist($0.artistName ?? "", artist!) }
         guard let duration, duration > 0 else {
             return (preferLatin ? synced.first(where: \.isLatinScript) : nil) ?? synced.first
         }

@@ -33,6 +33,9 @@ public struct SpotifyTrack: Equatable, Sendable {
     /// Playing in a browser (a YouTube tab read directly, or whatever a browser shows as Now Playing): the
     /// title is a video's, so it is read with guesses, a title match and the 20-minute rule.
     public var isFromBrowser: Bool { isFromYouTube || id.hasPrefix("web:") }
+    /// Recognised from sound through the microphone ("Listen for Songs Nearby"): the title and artist are
+    /// the catalogue's own, the length isn't known, and no player on this Mac is behind it.
+    public var isHeard: Bool { id.hasPrefix("heard:") }
     /// Anything we can show lyrics for. A video longer than 20 minutes is a mix, an album or a podcast,
     /// not a song: it isn't looked up.
     public var isSong: Bool { !isAd && !isEpisode && !name.isEmpty && !(isFromBrowser && duration > 20 * 60) }

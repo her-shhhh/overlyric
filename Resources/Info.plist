@@ -19,9 +19,9 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.5.0</string>
+	<string>1.6.0</string>
 	<key>CFBundleVersion</key>
-	<string>16</string>
+	<string>17</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.music</string>
 	<key>LSMinimumSystemVersion</key>
@@ -32,6 +32,8 @@
 	<string>Overlyric reads the current song, artist and playback position from Spotify, or from a YouTube tab in your browser, so it can show the lyrics in time with the music.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Overlyric listens for a song playing nearby, only while "Listen for Songs Nearby" is switched on, to recognise it and show its lyrics. The sound never leaves your Mac and nothing is recorded.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>NSSupportsAutomaticTermination</key>

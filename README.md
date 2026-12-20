@@ -29,6 +29,8 @@ big, clean, Instagram-story style, perfectly in time. Only the words show; the r
 - **YouTube too, in any browser** — a song playing on youtube.com or music.youtube.com in Chrome, Safari, Dia,
   Arc, Brave, Edge, Firefox… gets the same floating lyrics, with nothing to set up. So does Apple Music, or any
   app that shows up in macOS's Now Playing (see below).
+- **Songs playing somewhere else** — a speaker, a TV, a café: switch on **Listen for Songs Nearby** and Overlyric
+  hears the song through the Mac's microphone and puts its lyrics up, in time (see below).
 - No Spotify login, no account, no subscription, no nonsense.
 
 ## For friends: install
@@ -70,6 +72,27 @@ Vivaldi) needs **View › Developer › Allow JavaScript from Apple Events** tur
 has to be *opened* with a flag (`open -a Dia --args --enable-applescript-javascript` in Terminal, after quitting
 it); the mic menu tells you. Most people won't need this.
 
+### Listen for Songs Nearby
+
+A song playing on something that isn't this Mac (a speaker, a TV, a phone, a café) gets lyrics too. Switch on
+**Listen for Songs Nearby** in the mic menu and allow the microphone when macOS asks. Overlyric fingerprints a few
+seconds of what the Mac's own microphone hears (on the Mac, with Apple's ShazamKit), looks the fingerprint up,
+and gets back the song and how far into it the clip was, so the lyrics start in time. It then checks every ten
+seconds or so: to stay in time, to follow the next song, and to take the lyrics down when the music stops
+(usually within ten seconds).
+
+- **Off until you switch it on.** The sound never leaves the Mac and nothing is recorded; only the fingerprint
+  is sent. macOS shows its orange microphone dot while it listens.
+- **A player on this Mac wins.** While Spotify, a browser or a music app here is playing, the microphone is
+  closed: those lyrics are exact, and the microphone would only hear the Mac's own speakers.
+- **The Mac's own microphone only.** A Bluetooth headset's microphone is never opened (that would drop its sound
+  to call quality); a Mac without a microphone uses a wired one if that is its input.
+- It needs a few seconds of clearly audible music. Loud talk over quiet music, or a live or remixed version, may
+  not be recognised; a different edit than the one lrclib has can run early or late (**Lyrics Timing ▸**).
+- The lookup is Shazam's, reached the way the open-source [SongRec](https://github.com/marin-m/SongRec) does. It
+  is not an official, documented service: if it changes, this feature stops until Overlyric is updated. (Apple's
+  official ShazamKit lookup needs an app signed through the paid developer programme.)
+
 ### About the warnings (why they appear, and why it's fine)
 
 - **"Apple could not verify Overlyric is free of malware"** — macOS says this about every app that isn't
@@ -82,10 +105,14 @@ it); the mic menu tells you. Most people won't need this.
 - **"Screen Recording"** (only if you turn on Lyrics Colour › Auto) — it looks at a tiny patch right
   behind the lyrics to pick a readable colour. Nothing is saved or sent; the purple menu-bar dot is macOS
   showing you when it looks.
+- **"Microphone"** (only if you turn on Listen for Songs Nearby) — it listens for music a few seconds at a
+  time and turns it into a fingerprint on your Mac. Only the fingerprint is sent, to be named; the sound never
+  leaves the Mac and nothing is recorded. The orange menu-bar dot is macOS showing you when it listens.
 - **What it connects to:** lrclib.net for lyrics, and Spotify's image server for the album cover if you
-  choose "Match album artwork". No login, no account, no tracking, no ads.
-- **The menu-bar microphone is just a logo.** Overlyric never uses your real microphone (it would need your
-  permission, and it never asks).
+  choose "Match album artwork"; with Listen for Songs Nearby on, Shazam's song lookup (the fingerprint, and the
+  cover from Apple's image server for "Match album artwork"). No login, no account, no tracking, no ads.
+- **The menu-bar microphone is just a logo.** Overlyric uses your real microphone only while Listen for Songs
+  Nearby is on (it needs your permission, and asks the first time).
 - On macOS 15 and later, Auto colour's Screen Recording permission may re-ask about once a month
   ("bypass the system private window picker") — same tiny patch; allow it or switch Auto off.
 - **To remove it:** quit it from the microphone menu and drag it from Applications to the Bin.
@@ -104,6 +131,7 @@ it); the mic menu tells you. Most people won't need this.
 | **Prefer Romanized Lyrics** | When lrclib has a song both in its own script (Devanagari, Arabic, Hangul…) and in Latin letters, take the Latin ones. Off unless you turn it on. |
 | **Other Players** | Lyrics for whatever macOS shows as Now Playing: YouTube in any browser, YouTube Music, Apple Music… On by default. |
 | **YouTube in Browser (exact)** | Reads a YouTube tab itself for exact sync. Off until you turn it on; needs the browser's permission (see above). |
+| **Listen for Songs Nearby** | Hears a song playing around you (a speaker, a TV, a café) through the Mac's microphone and shows its lyrics. Off until you turn it on; needs the microphone (see above). |
 | **Lock Position (click-through)** | Freezes the overlay and lets clicks pass through to what's underneath. |
 | **Reset Position** | Back to the bottom-centre of the screen. |
 | **Launch at Login** | Starts Overlyric when you log in (needs the app in Applications). |

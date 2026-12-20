@@ -50,6 +50,7 @@ final class Settings {
         static let romanized = "overlyric.preferRomanized"
         static let youtube = "overlyric.youtubeInBrowser"
         static let otherPlayers = "overlyric.otherPlayers"
+        static let listenNearby = "overlyric.listenNearby"
     }
 
     var enabled: Bool {
@@ -123,6 +124,13 @@ final class Settings {
     var otherPlayers: Bool {
         get { d.object(forKey: Key.otherPlayers) as? Bool ?? true }
         set { d.set(newValue, forKey: Key.otherPlayers); notify() }
+    }
+
+    /// Lyrics for a song playing anywhere the Mac can hear it (a speaker, a TV, a phone), recognised through
+    /// the microphone. Off until turned on: it needs macOS's Microphone permission and listens while on.
+    var listenNearby: Bool {
+        get { d.bool(forKey: Key.listenNearby) }
+        set { d.set(newValue, forKey: Key.listenNearby); notify() }
     }
 
     /// Exact sync for a song playing on YouTube in a browser tab (Chrome, Dia, Arc, Brave, Edge…), read

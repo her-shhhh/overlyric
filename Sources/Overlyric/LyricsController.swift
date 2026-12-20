@@ -88,6 +88,7 @@ final class LyricsController {
         monitor.start()
         monitor.setYouTubeEnabled(settings.youtubeInBrowser)
         monitor.setOtherPlayersEnabled(settings.otherPlayers)
+        monitor.setNearbyEnabled(settings.listenNearby)
         if Onboarding.takeWelcome() {
             welcomeUntil = Date().addingTimeInterval(9)
             DispatchQueue.main.asyncAfter(deadline: .now() + 9.1) { [weak self] in
@@ -152,6 +153,7 @@ final class LyricsController {
         monitor.setActive(settings.enabled)
         monitor.setYouTubeEnabled(settings.youtubeInBrowser)
         monitor.setOtherPlayersEnabled(settings.otherPlayers)
+        monitor.setNearbyEnabled(settings.listenNearby)
         refresh()
         updateColorSource()
     }
@@ -445,9 +447,9 @@ final class LyricsController {
     // MARK: Menu status
 
     var statusText: StatusText {
-        let spotify = monitor.spotify, youtube = monitor.youtube, system = monitor.system
+        let spotify = monitor.spotify, youtube = monitor.youtube, system = monitor.system, nearby = monitor.nearby
         let browser = youtube.isEnabled && youtube.isBrowserRunning
-        guard spotify.isSpotifyRunning || browser || system.isRunning else {
+        guard spotify.isSpotifyRunning || browser || system.isRunning || nearby.isEnabled else {
             return StatusText(title: "Nothing playing", detail: "")
         }
         let snap = monitor.snapshot
@@ -474,14 +476,22 @@ final class LyricsController {
             if system.isRunning {
                 switch system.availability {
                 case .unavailable: notes.append("Can't read Now Playing on this Mac")
-                default: if notes.isEmpty { notes.append("Play something in Spotify, a browser or a music app") }
+                default: if notes.isEmpty, !nearby.isEnabled { notes.append("Play something in Spotify, a browser or a music app") }
                 }
+            }
+            switch nearby.status {
+            case .needsMicrophone: notes.append("Allow the microphone to listen for songs nearby")
+            case .noMicrophone: notes.append("No built-in microphone to listen with")
+            case .listening: if settings.enabled { notes.append("Listening for a song nearby…") }
+            case .unreachable: notes.append("Can't look up what it hears right now — will retry")
+            case .held, .off: break
             }
             return StatusText(title: "Nothing playing", detail: notes.joined(separator: " · "))
         }
         let icon = snap.isPlaying ? "▶" : "⏸"
         let via = track.isFromYouTube ? "  (YouTube\(youtube.browserName.map { " in \($0)" } ?? ""))"
-            : (track.id.hasPrefix("web:") || track.id.hasPrefix("nowplaying:")) ? "  (\(monitor.playerName ?? "Now Playing"))" : ""
+            : (track.id.hasPrefix("web:") || track.id.hasPrefix("nowplaying:")) ? "  (\(monitor.playerName ?? "Now Playing"))"
+            : track.id.hasPrefix("heard:") ? "  (heard nearby)" : ""
         let title = "\(icon)  \(track.name)\(track.artist.isEmpty ? "" : " — \(track.artist)")\(via)"
         let detail: String
         if !track.isSong {
