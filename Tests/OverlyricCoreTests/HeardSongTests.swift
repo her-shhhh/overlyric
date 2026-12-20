@@ -99,6 +99,13 @@ import Testing
         #expect(song.album.isEmpty && song.artworkURL == nil)
     }
 
+    @Test func aSongThatBeganPartwayThroughTheClipHasANegativeOffset() {
+        let json = #"{"matches":[{"id":"1","offset":-5.7},{"id":"2","offset":-5.5}],"track":{"key":"9","title":"Song","subtitle":"Artist"}}"#
+        guard case .song(let song)? = SongLookup.parse(Data(json.utf8)) else { Issue.record("no song"); return }
+        #expect(song.offset == -5.7)
+        #expect(song.offset(inRecording: "2") == -5.5)
+    }
+
     @Test func sameSongAcrossRecordings() {
         let a = HeardSong(key: "1", title: "Yellow", artist: "Coldplay", offset: 1)
         #expect(a.isSameSong(as: HeardSong(key: "1", title: "Yellow (Live)", artist: "Coldplay", offset: 9)))
@@ -234,6 +241,19 @@ import Testing
         plan.failed()
         #expect(plan.missed() == false)                           // a miss after a failure is the first miss
         #expect(plan.failures == 0)
+    }
+
+    @Test func aSongCaughtAtItsStartIsCheckedAgainSoon() {
+        var plan = ListeningPlan()
+        plan.matched(atItsStart: true)
+        #expect(plan.next == .init(delay: 4, window: 5))
+        plan.matched()
+        #expect(plan.next == .init(delay: 10, window: 7))
+        plan.matched(atItsStart: true)
+        #expect(plan.missed() == false)
+        #expect(plan.next == .init(delay: 2, window: 10))        // a miss: the usual second look
+        plan.matched()
+        #expect(plan.next == .init(delay: 10, window: 7))
     }
 
     @Test func resetStartsOver() {

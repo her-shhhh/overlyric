@@ -21,6 +21,8 @@ final class NowPlaying {
     var onChange: (() -> Void)?
 
     private var playingSince: [Source: Date] = [:]
+    /// The source that played most recently.
+    private var lastPlaying: Source?
     private var wasPlaying: [Source: Bool] = [:]
 
     init() {
@@ -144,8 +146,13 @@ final class NowPlaying {
         let playing = candidates.filter { $0.1.isPlaying && $0.1.track != nil }
         if let winner = playing.max(by: { (playingSince[$0.0] ?? .distantPast) < (playingSince[$1.0] ?? .distantPast) }) {
             source = winner.0
+            lastPlaying = winner.0
         } else if let source, candidates.first(where: { $0.0 == source })?.1.track != nil {
             return                                          // paused: stay with it
+        } else if lastPlaying == .nearby {
+            // A song heard in the room has ended. A player that was paused before it stays out of the way:
+            // its old lyrics popping up between two songs in the room would be noise.
+            source = nil
         } else {
             source = candidates.first(where: { $0.1.track != nil })?.0
         }

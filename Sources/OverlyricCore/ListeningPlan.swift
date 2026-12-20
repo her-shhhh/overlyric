@@ -29,6 +29,7 @@ public struct ListeningPlan: Equatable, Sendable {
     private var lastSoundStart: Date?
     private var soonAfterSound = false
     private var checkNow = false
+    private var checkSoon = false
 
     public init() {}
 
@@ -54,6 +55,7 @@ public struct ListeningPlan: Equatable, Sendable {
         }
         if isFollowing {
             if checkNow { return Step(delay: 0, window: 5) }
+            if checkSoon, misses == 0 { return Step(delay: 4, window: 5) }
             return misses == 0 ? Step(delay: 10, window: 7) : Self.secondLooks[min(misses, Self.secondLooks.count) - 1]
         }
         if soonAfterSound { return Step(delay: 4, window: 5) }
@@ -61,8 +63,11 @@ public struct ListeningPlan: Equatable, Sendable {
         return Step(delay: delay, window: misses == 0 ? 5 : misses == 1 ? 8 : 10)
     }
 
-    /// A song was recognised.
-    public mutating func matched() {
+    /// A song was recognised. `atItsStart`: the clip caught the song's very beginning, so part of the clip
+    /// was from before it and the position is a rough one: the next check comes sooner, over sound that is
+    /// all song.
+    public mutating func matched(atItsStart: Bool = false) {
+        checkSoon = atItsStart
         isFollowing = true
         misses = 0
         failures = 0
@@ -77,6 +82,7 @@ public struct ListeningPlan: Equatable, Sendable {
         failures = 0
         soonAfterSound = false
         checkNow = false
+        checkSoon = false
         guard isFollowing else { misses += 1; return false }
         misses += 1
         // A quiet miss is nearly the end, not the end: a room's level swings (talk stops, a quiet verse),

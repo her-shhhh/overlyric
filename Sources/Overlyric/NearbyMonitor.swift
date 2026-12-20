@@ -207,7 +207,8 @@ final class NearbyMonitor {
             guard generation == self.generation else { return }
             switch answer {
             case .song(let heard)?:
-                plan.matched()
+                // A new song caught within its first second: the clip began before the song did.
+                plan.matched(atItsStart: song?.isSameSong(as: heard) != true && heard.offset < 1)
                 songLevel = clip.level
                 unrecognisedLevel = nil
                 hear(heard, clipStart: clip.start)

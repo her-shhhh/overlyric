@@ -8,7 +8,8 @@ public struct HeardSong: Equatable, Sendable {
     public let artist: String
     public let album: String
     public let artworkURL: URL?
-    /// Seconds into the song at the first sample of the clip that was recognised.
+    /// Seconds into the song at the first sample of the clip that was recognised. Negative when the song
+    /// began partway through the clip (the clip's first seconds were the room, or the song before).
     public let offset: TimeInterval
     /// The recording the offset belongs to, and the offsets in the song's other recordings that matched
     /// (a single and its album version can start a moment apart).
@@ -106,7 +107,7 @@ public enum SongLookup {
               let offset = number(best["offset"]) else { return .nothing }
         var offsets: [String: TimeInterval] = [:]
         for match in matches.reversed() {
-            if let id = identifier(match["id"]), let at = number(match["offset"]) { offsets[id] = max(0, at) }
+            if let id = identifier(match["id"]), let at = number(match["offset"]) { offsets[id] = at }
         }
         let key = identifier(track["key"]) ?? "\(title)|\(track["subtitle"] as? String ?? "")"
         var album = ""
@@ -119,7 +120,7 @@ public enum SongLookup {
             .flatMap { $0.scheme == "https" ? $0 : nil }
         return .song(HeardSong(key: key, title: title,
                                artist: (track["subtitle"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines),
-                               album: album, artworkURL: art, offset: max(0, offset),
+                               album: album, artworkURL: art, offset: offset,
                                recording: identifier(best["id"]) ?? "", offsets: offsets))
     }
 

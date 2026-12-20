@@ -1,6 +1,19 @@
-# Overlyric — status (as of 2026-12-20, version 1.6.0 on main, 1.5.0 the latest release)
+# Overlyric — status (as of 2026-12-20, version 1.6.1)
 
-## 1.6.0 (2026-12-20) — on main, not yet released as a download
+## 1.6.1 (2026-12-20)
+Two things seen in the first ten minutes of Listen for Songs Nearby running in a real room (three songs in a
+row, followed without a drop, 57 of 90 lookups naming the song):
+- **A song caught at its very start was placed up to a few seconds early until the next check.** The clip
+  that named it began before the song did, so its offset is negative; it was being raised to 0. The offset is
+  now kept as it comes, and a song caught within its first second is checked again after 4 s (over sound that
+  is all song) instead of 10.
+- **Between two songs in the room, a paused Spotify song's lyrics showed for a few seconds.** When a heard
+  song ends, a player that was paused before it now stays hidden until it plays again.
+- Also run for this release: the style harness (all checks passed), and the 1.6.0 download checked as
+  downloaded (checksum, signature and designated requirement, both architectures, guide inside). 96 unit tests.
+
+
+## 1.6.0 (2026-12-20)
 - **Listen for Songs Nearby** (Menu, off by default): lyrics for a song playing anywhere the Mac can hear it
   (a speaker, a TV, a phone, a café). The microphone's last seconds are fingerprinted on the Mac with ShazamKit
   and looked up at Shazam; the answer gives the song and the position, so the lyrics start in time, and a
@@ -23,7 +36,7 @@
   a playing song a few checks in a row, so a followed song now ends after five misses (two once the room is
   quiet), not two. Playing Spotify on the Mac closed the microphone, pausing it opened it again. Listening
   adds no sleep-preventing power assertion.
-- **Not yet verified:** sync judged by ear over a whole song, the change from one song to the next in a room, a
+- **Not yet verified:** sync judged by ear over a whole song, a
   Mac with no microphone of its own, another Mac (a friend's download).
 
 ## 1.5.0 (2026-10-25)

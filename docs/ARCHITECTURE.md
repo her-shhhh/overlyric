@@ -52,7 +52,8 @@ headset's or an iPhone's; a wired one only on a Mac without its own) resamples t
 the last 12 s, each buffer placed in time by its capture timestamp. `SongRecogniser` fingerprints a window of
 it with ShazamKit's `SHSignatureGenerator` (on the Mac; needs no entitlement) and posts the fingerprint to
 Shazam's lookup (`SongLookup` in Core builds the request and reads the answer: the song, and the offset into
-it of the clip's first sample). Position = offset + time since that sample; id `heard:<song key>`; no length is
+it of the clip's first sample). Position = offset + time since that sample (the
+offset is negative when the song began partway through the clip; such a song is checked again after 4 s); id `heard:<song key>`; no length is
 known, so lrclib is asked without one and a search hit must carry the title and the artist.
 `ListeningPlan` (Core, unit-tested) paces it. Searching: tries at 0, 1, 2, 4, 8, 12 s apart, then every 15 s
 (30 s after ten minutes of nothing); sound rising to 2.5× the last unrecognised level puts it back to quick, at
